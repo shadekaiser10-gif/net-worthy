@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const key = Deno.env.get("STRIPE_SECRET_KEY");
-  const connected = !!(key && Deno.env.get("STRIPE_PRICE_ID"));
+  const connected = !!key;
 
   const sid = String(body.session_id || "");
   if (sid && key && /^cs_[A-Za-z0-9_]+$/.test(sid)) {

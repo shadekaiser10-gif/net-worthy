@@ -8,9 +8,7 @@ Who's worth more? A daily 15-round net worth guessing game, plus a paid Endless 
 - Supabase project `net-worthy` (tsyiwfdqqpsctvniofbx): tables `daily_scores` (daily rankings) and `purchases` (Endless unlocks).
 
 ## Turning on payments
-1. In Stripe, create a Product "Endless mode" with a one-time Price. Copy the Price ID (`price_...`).
-2. In Supabase > Project settings > Edge Functions > Secrets, add:
-   - `STRIPE_SECRET_KEY` = your Stripe secret key (`sk_live_...`, or `sk_test_...` to try it first)
-   - `STRIPE_PRICE_ID` = the Price ID
-   - `SITE_URL` = the live site address (only lets checkout send buyers back to your site)
-3. Done. Until the keys are added, the Unlock button says "Payments are coming soon."
+The Stripe price (price_1UnQDLEj9ALJ0bxTAt3MTpcY) and the site address are built into the checkout function.
+The only thing to add is the Stripe secret key:
+Supabase > net-worthy project > Edge Functions > Secrets > add `STRIPE_SECRET_KEY` (`sk_test_...` to try it, then `sk_live_...`).
+Until it is set, the Unlock button says "Payments are coming soon."
