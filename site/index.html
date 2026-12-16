@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Net Worthy: Who's Worth More?</title>
+<meta name="description" content="Two famous people, one question: who's worth more? A daily 15-round net worth guessing game with an Endless mode.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%92%B0%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#110a0b;--panel:#231417;--ink:#f7efe2;--dim:#c2ab9c;--green:#c1121f;--lime:#f2c14e;--gold:#ffd166;--red:#e63946;--edge:#e0b04acc;--px:Rubik,system-ui,sans-serif;--num:Rubik,system-ui,sans-serif}
+.num,.hud b,.worth,.bw,#bPts,.sq,.diff i,.plus{font-variant-numeric:tabular-nums lining-nums}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;background:var(--bg);background-image:radial-gradient(ellipse at 50% -10%,#3a1a1e,transparent 60%)}
+h1,h2,h3,button{font-family:var(--px);font-weight:700}
+h1,h2,h3{margin:0;line-height:1.3}
+button{cursor:pointer;border:0;min-height:44px;font-size:17px;color:var(--bg);background:var(--gold);border-radius:14px;box-shadow:0 4px 0 #0007,inset 0 1px 0 #fff4;margin:6px;transition:transform .1s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #0007}
+button:focus-visible{outline:4px dashed var(--lime);outline-offset:4px}
+.frame{background:linear-gradient(180deg,#2a181c,var(--panel));border-radius:20px;box-shadow:0 0 0 1.5px #e0b04a66,0 14px 34px #0009}
+canvas.px{image-rendering:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="pre">
+<style>
+header{max-width:1100px;margin:0 auto;padding:24px 16px 12px;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+header h1{font-family:Rubik,system-ui,sans-serif;font-weight:800;font-size:clamp(22px,4.6vw,38px);line-height:1.3;color:var(--gold);text-shadow:3px 3px 0 var(--red)}
+header h1 span{color:var(--red);text-shadow:3px 3px 0 #5c0a12}
+header p{margin:10px 0 0;color:var(--dim)}
+.modes button{padding:0 14px}
+#help{width:44px;padding:0;font-size:20px;background:var(--dim);border-radius:50%;}
+#modeTag{align-self:center;font:700 15px var(--px);color:var(--gold);margin-right:8px}
+.modes{align-items:center}
+#snd{background:var(--green);color:var(--ink)}#snd[aria-pressed=false]{background:var(--dim);color:var(--bg)}
+.modes{display:flex;flex-wrap:wrap}
+</style>
+<header>
+  <div><h1>Net <span>Worthy</span></h1><p>Who's worth more? Close calls pay big.</p></div>
+  <div class="modes"><span id="modeTag"></span><button id="help" aria-label="How to play" title="How to play">?</button><button id="snd" aria-pressed="true" aria-label="Sound">♪ On</button></div>
+</header>
+
+<style>
+main{max-width:1100px;margin:0 auto;padding:12px 16px 32px;display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+.hud{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;padding:12px 16px}
+.hud small{display:block;color:var(--dim);font-size:14px}
+.hud b{font:800 24px var(--num);color:var(--gold)}
+.diffrow{flex:1 1 100%}.diffrow small{margin-bottom:4px}
+.diff{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:4px;align-items:end}
+.diff i{height:14px;border-radius:5px;position:relative;font:800 12px/14px var(--num);text-align:center;color:#111;font-style:normal}
+.diff i.done{opacity:.35}.diff i.miss{opacity:.35;background:repeating-linear-gradient(45deg,#3a2326 0 4px,#5c1a22 4px 8px)!important}
+.diff i.now{height:24px;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink);animation:pop .6s ease-out infinite alternate}
+.timer{flex:1 1 200px;border-radius:9px;height:18px;background:var(--bg);display:flex;gap:2px;padding:3px;overflow:hidden}
+.timer i{flex:1;border-radius:3px;background:var(--lime)}
+.timer i.off{background:#3a2326}.timer.low i:not(.off){background:var(--red)}
+.arena{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.card{padding:18px 12px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.card .face{width:min(144px,30vw);height:auto;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 3px var(--edge),0 8px 20px #0008}
+.card h2{font-size:clamp(17px,2.8vw,24px);line-height:1.15}
+.co{color:var(--dim)}
+.pf{position:relative;display:inline-block;line-height:0;margin-bottom:12px}.brow .pf{margin:0 8px 0 0}
+.bdg{position:absolute;right:-8px;bottom:-6px;border-radius:50%;width:50px;height:50px;display:grid;place-items:center;font-size:28px;line-height:1;box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--edge)}
+.chip{display:inline-block;border-radius:999px;font:700 14px var(--px);color:#fff;padding:3px 10px;line-height:1.4}
+.brow .pf .bdg{width:26px;height:26px;font-size:15px;right:-8px;bottom:-8px;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--edge)}
+.brow .chip{font-size:12px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+@media(max-width:600px){.bdg{width:38px;height:38px;font-size:21px;right:-10px;bottom:-10px}}
+.worth{font:800 clamp(26px,4.6vw,38px) var(--num);color:var(--lime);min-height:1.3em}
+.worth.hid{color:var(--dim)}
+.pick{width:calc(100% - 12px);background:var(--green);color:var(--ink);font-size:19px}
+.pick[disabled]{opacity:.4;cursor:default}
+.card.win{background:#3d2c0e}.card.lose{background:#4d0f17}
+.vs{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);font:700 20px var(--px);color:var(--bg);background:var(--gold);padding:10px 8px;border-radius:50%;width:54px;height:54px;display:grid;place-items:center;padding:0;z-index:2;font-family:Rubik,system-ui,sans-serif;font-weight:800;font-size:14px;box-shadow:0 0 0 4px var(--bg)}
+.tower{position:relative;height:clamp(170px,30vw,230px);padding:0;overflow:hidden;background:radial-gradient(ellipse at 50% 110%,#5c3d0e88,transparent 60%),var(--panel)}
+.tower .label{position:absolute;top:10px;left:14px;z-index:1;font:700 13px var(--px);color:var(--dim)}.tower .label b{display:block;font:800 clamp(12px,2.4vw,18px) Rubik,system-ui,sans-serif;color:var(--gold);margin-top:6px}
+@keyframes promo{0%{transform:scale(1.8);color:#fff}100%{transform:none}}.promo{animation:promo .6s ease-out;transform-origin:left}
+.pips{display:flex;gap:3px;margin:8px 0 4px}.pips i{width:9px;height:9px;border-radius:50%;background:#ffffff22}.pips i.on{background:var(--gold)}
+#nextT{font-weight:500;font-size:13px}
+#stackSvg{position:absolute;left:50%;bottom:0;height:100%;max-width:100%;transform:translateX(-50%);aspect-ratio:2/1;object-fit:contain}
+.verdict{grid-column:1/-1;min-height:60px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center;padding:8px 12px}
+.tier{font:700 15px var(--px);padding:6px 12px;border-radius:999px;background:var(--gold);color:var(--bg)}
+@keyframes pop{0%{translate:0 -8px}100%{translate:0 0}}
+.pop{animation:pop .3s ease-out}
+@keyframes shake{0%,100%{translate:0}20%{translate:-10px}40%{translate:9px}60%{translate:-6px}80%{translate:4px}}
+@keyframes glow{0%{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--lime),0 0 0 6px #f2c14e00}50%{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--gold),0 0 40px 14px #f2c14e88}100%{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--lime),0 0 18px 4px #f2c14e44}}
+@keyframes stamp{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4) rotate(-12deg)}60%{opacity:1;transform:translate(-50%,-50%) scale(.9) rotate(-12deg)}100%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-12deg)}}
+@keyframes flash{0%{opacity:.55}100%{opacity:0}}
+@keyframes rise{0%{opacity:0;translate:0 10px}20%{opacity:1}100%{opacity:0;translate:0 -70px}}
+.card.win.yes{animation:glow .9s ease-out forwards}
+.card.shake,.tower.shake{animation:shake .45s ease-out}
+.card.lose::after,.card.out::after{content:"✖";position:absolute;left:50%;top:40%;font:900 clamp(110px,20vw,180px)/1 system-ui,sans-serif;color:var(--red);text-shadow:5px 5px 0 #000;animation:stamp .35s ease-out forwards;pointer-events:none}
+.card.out::after{content:"TIME";font-size:clamp(22px,5vw,40px)}
+.card{position:relative}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:8}
+#flash.go{animation:flash .5s ease-out}
+.coin{position:fixed;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#f2c14e 45%,#b07d12);box-shadow:0 2px 4px #0006;z-index:7;pointer-events:none}
+.plus{position:absolute;left:0;right:0;top:30%;text-align:center;font:800 30px var(--num);color:var(--gold);text-shadow:3px 3px 0 #000;animation:rise 1.2s ease-out forwards;pointer-events:none;z-index:3}
+@media(max-width:600px){main{gap:18px}.arena{gap:18px}.card{padding:12px 4px 4px}.pick{font-size:15px}.vs{font-size:15px}}
+</style>
+<style>
+body.pre main,body:not(.pre) .start{display:none}
+.start{max-width:1100px;margin:0 auto;padding:12px 16px 32px}
+.start>div{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding:26px}
+.start h2{font-size:clamp(28px,5vw,44px);color:var(--gold);margin:0 0 10px}
+.start p{margin:0 0 6px;color:var(--dim)}
+.start .facts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.start .facts span{background:#ffffff12;padding:6px 12px;font-size:15px;border-radius:999px;}
+#playDaily{font-size:22px;padding:0 28px;min-height:60px;background:var(--gold)}
+#startPile{width:100%;aspect-ratio:2/1;background:radial-gradient(ellipse at 50% 110%,#5c3d0e88,transparent 60%),#1a0f11;border-radius:16px;}
+#playedNote{color:var(--lime);font-size:15px;min-height:1.4em}
+@media(max-width:700px){.start>div{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="start" aria-label="Start"><div class="frame">
+  <div>
+    <h2>Today's daily</h2>
+    <p>Two famous people, one question: who's worth more? Close calls pay big, and your cash pile grows with every right answer.</p>
+    <div class="facts"><span id="startDate"></span><span>15 rounds</span><span>Easy to hard</span><span>10 seconds a pick</span></div>
+    <button id="playDaily">Play daily ▶</button>
+    <div id="playedNote"></div>
+  </div>
+  <canvas id="startPile" class="px" width="768" height="384" aria-label="Your character on a pile of cash"></canvas>
+</div></section>
+<main>
+  <div class="hud frame">
+    <div><small>Round</small><b id="round">1</b></div>
+    <div><small>Score</small><b id="score">0</b></div>
+    <div><small>Cash stack</small><b id="cash">$0</b></div>
+    <div><small id="bestL">Best today</small><b id="best">0</b></div>
+    <div class="timer" id="timer" aria-label="Time left"></div>
+    <div class="diffrow"><small id="diffL">Difficulty</small><div class="diff" id="diff" aria-label="Difficulty of each round"></div></div>
+  </div>
+  <section class="arena" aria-live="polite">
+    <div class="card frame" id="cA"></div>
+    <div class="vs">VS</div>
+    <div class="card frame" id="cB"></div>
+  </section>
+  <div class="tower frame" aria-label="Money stack tracker">
+    <div class="label">Your title<b id="stackL">BROKE</b><div class="pips" id="ladder"></div><span id="nextT"></span></div>
+    <canvas id="stackSvg" class="px" width="768" height="384"></canvas>
+  </div>
+  <div id="flash"></div>
+  <div class="verdict frame" id="verdict">Pick the person you think is worth more.</div>
+</main>
+
+<style>
+.over{position:fixed;inset:0;background:#1a1c2cee;display:none;place-items:center;padding:20px;z-index:9}
+.over.on{display:grid}
+.box{max-width:500px;width:100%;text-align:center;display:grid;gap:14px;padding:26px 18px}
+.box h2{font:800 26px Rubik,system-ui,sans-serif;color:var(--gold)}
+.grid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.sq{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font:800 15px var(--num);color:#111;box-shadow:inset -3px -3px 0 #0004}
+.sq.x{background:#3a2326;color:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:14px;color:var(--dim)}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px}
+#finalPile{width:100%;max-width:384px;border-radius:14px;justify-self:center;aspect-ratio:2/1;background:radial-gradient(ellipse at 50% 110%,#5c3d0e88,transparent 60%),#1a0f11;box-shadow:0 0 0 1.5px #e0b04a66}
+.box{max-height:calc(100vh - 40px);overflow-y:auto}
+.row{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.row button{padding:0 14px}
+.ghost{background:var(--dim)}
+.rank{display:grid;gap:8px;padding:14px;background:#1a0f11;border-radius:14px;box-shadow:0 0 0 1.5px #e0b04a66}
+.rank .big{font:800 clamp(20px,4.4vw,26px)/1.25 var(--num);color:var(--gold)}
+.rank .sub{color:var(--dim);font-size:15px}
+.hist{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px;align-items:end;height:70px}
+.hist i{background:#5c3d2e;min-height:3px;border-radius:4px 4px 0 0}.hist i.me{background:var(--gold)}
+.hx{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+#copied{color:var(--lime);min-height:1.3em}
+</style>
+<style>
+.brkbox{max-width:520px;width:100%;display:grid;gap:14px;padding:24px 18px;text-align:center}
+.brkbox h2{font:800 clamp(20px,5vw,28px) Rubik,system-ui,sans-serif}
+.brow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start}
+.brow canvas{width:56px;border-radius:50%;box-shadow:0 0 0 2px var(--edge)}
+.brow small{display:block;color:var(--dim);font-size:14px}
+.bar{height:14px;background:var(--bg);margin-top:6px;border-radius:7px;overflow:hidden}.bar i{display:block;height:100%;border-radius:7px;background:var(--lime)}
+.brow+.brow .bar i{background:var(--dim)}
+.bw{font:800 22px var(--num);color:var(--lime)}
+#bFact{color:var(--dim)}#bPts{font:800 20px var(--num);color:var(--gold)}#bProg{font-size:14px;color:var(--dim)}
+#bTier{justify-self:center}
+</style>
+<div class="over" id="brk" role="dialog" aria-modal="true" aria-labelledby="bT">
+  <div class="brkbox frame">
+    <h2 id="bT">CORRECT!</h2>
+    <span class="tier" id="bTier"></span>
+    <div id="bRows" style="display:grid;gap:14px"></div>
+    <div id="bFact"></div>
+    <div id="bPts"></div>
+    <button id="next">Next round ▶</button>
+    <div id="bProg"></div>
+  </div>
+</div>
+<div class="over" id="helpDlg" role="dialog" aria-modal="true" aria-labelledby="hT">
+  <div class="box frame" style="text-align:start">
+    <h2 id="hT" style="text-align:center">How to play</h2>
+    <p style="margin:0;color:var(--ink)">Two famous people face off: business owners, singers, actors, athletes and influencers. The left one's fortune is shown; pick whoever you think is richer. After each pick you get a breather with the results; press Next when ready. The person on the right stays for the next round. 10 seconds per pick. The daily is 15 rounds, the same for everyone today, climbing from Obvious to Generational: watch the difficulty bar at the top. When you finish, see how you ranked against everyone who played today, then try Endless (a one-time unlock). Arrow keys work too.</p>
+    <div class="row"><button id="helpX">Got it</button></div>
+  </div>
+</div>
+<div class="over" id="over" role="dialog" aria-modal="true" aria-labelledby="oT">
+  <div class="box frame">
+    <div class="rank" id="rank"></div>
+    <h2 id="oT">GAME OVER</h2>
+    <canvas id="finalPile" class="px" width="768" height="384" aria-label="Your money mountain"></canvas>
+    <div id="oS"></div>
+    <div class="grid" id="oG"></div>
+    <div class="legend" id="oL"></div>
+    <div class="row"><button id="again">Play Endless ▶</button><button class="ghost" id="back">Home</button><button class="ghost" id="copy">Copy result</button></div>
+    <div id="copied"></div>
+  </div>
+</div>
+
+<div class="over" id="pay" role="dialog" aria-modal="true" aria-labelledby="pT">
+  <div class="box frame">
+    <h2 id="pT">Unlock Endless mode</h2>
+    <p style="margin:0">Random matchups at every difficulty, and the run keeps going until your first miss. One payment unlocks it on this device for good. The daily stays free.</p>
+    <div class="row"><button id="payGo">Unlock Endless ▶</button><button class="ghost" id="payX">Not now</button></div>
+    <div id="payMsg" style="color:var(--dim);min-height:1.3em"></div>
+  </div>
+</div>
+<style>
+.how{max-width:1100px;margin:0 auto;padding:8px 16px 48px;color:var(--dim);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px}
+.how{align-items:start}.how>details{padding:0}.how>details>*:not(summary){margin-left:18px;margin-right:18px}.how>details[open]{padding-bottom:18px}
+.how summary{list-style:none;cursor:pointer;padding:18px;display:flex;align-items:center;justify-content:space-between;min-height:44px}.how summary::-webkit-details-marker{display:none}
+.how summary h3{margin:0!important}.how summary{gap:12px;justify-content:flex-start}.em{width:36px;height:36px;display:grid;place-items:center;font-size:19px;line-height:1;flex:none;border-radius:11px;box-shadow:inset 0 -2px 0 #0004}
+.how summary::after{margin-left:auto;content:"▾";color:var(--gold);font-size:22px;transition:transform .2s}.how details[open]>summary::after{transform:rotate(180deg)}
+.how>details.cust>canvas{margin-left:auto;margin-right:auto}
+.how summary:focus-visible{outline:3px dashed var(--lime);outline-offset:-6px}
+.cust canvas{display:block;width:140px;height:135px;margin:0 auto 10px;background:radial-gradient(ellipse at 50% 90%,#5c3d0e66,transparent 70%),#1a0f11;border-radius:14px;}
+.crow{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:8px;margin:2px 0}.crow span{font-size:14px}
+.crow div{display:flex;flex-wrap:wrap;gap:2px}
+.crow button{min-height:36px;margin:4px;padding:0 12px;font-size:14px;background:var(--dim)}.crow button[aria-pressed=true]{background:var(--gold)}
+.crow button.sw{width:32px;min-height:32px;height:32px;padding:0;border-radius:50%;}.crow button.sw[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:2px}
+.how h3{color:var(--gold);margin:0 0 10px;font-size:20px}
+.tiers{display:grid;gap:6px}
+.tiers div{display:grid;grid-template-columns:140px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:15px}
+.tiers span{height:10px;border-radius:5px;background:var(--lime)}
+</style>
+<section class="how">
+  <details class="frame cust"><summary><span class="em" style="background:#c1121f" aria-hidden="true">👔</span><h3>Your character</h3></summary>
+    <canvas id="mePrev" class="px" width="280" height="270" aria-label="Preview of your character"></canvas>
+    <div class="crow"><span>Gender</span><div id="cG"></div></div>
+    <div class="crow"><span>Skin tone</span><div id="cS"></div></div>
+    <div class="crow"><span>Hair color</span><div id="cH"></div></div>
+    <div class="crow"><span>Outfit</span><div id="cO"></div></div>
+    <div class="crow"><span id="cCL">Tie color</span><div id="cC"></div></div>
+  </details>
+  <details class="frame"><summary><span class="em" style="background:#3a86ff" aria-hidden="true">💎</span><h3>Rarity payouts</h3></summary><div class="tiers" id="tierList"></div></details>
+  <details class="frame"><summary><span class="em" style="background:#2d7a3a" aria-hidden="true">📊</span><h3>About the numbers</h3></summary><p style="margin-top:0">Every fortune in the game is an estimate drawn from public rich lists, mainly Forbes and Celebrity Net Worth, and shown in US dollars. Net worths rise and fall with stock prices, deals and spending, so treat each number as a recent snapshot rather than a live figure. Billionaires come from Forbes' lists; most celebrities worth under $1 billion come from Celebrity Net Worth, whose estimates are rougher. Portraits are made-up cartoon characters, not likenesses: they only match broad traits like hair and skin tone, and the badge shows what each person is known for.</p></details>
+</section>
+<style>
+.skip{max-width:1100px;margin:0 auto;padding:0 16px 56px}
+.skip>div{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px 20px}
+.skip h3{color:var(--gold);font-size:20px;margin:0 0 4px}.skip p{margin:0;color:var(--dim)}
+</style>
+<section class="skip"><div class="frame"><div><h3>Want to skip the daily?</h3><p>Endless mode: random matchups at any difficulty, and it runs until your first miss. One-time unlock.</p></div><button id="goEndless">Play Endless ▶</button></div></section>
+
+<script>
+{
+const P=[["Elon Musk","Tesla, SpaceX",839,0,"biz"],["Larry Page","Google",257,0,"biz"],["Sergey Brin","Google",237,0,"biz"],["Jeff Bezos","Amazon",224,0,"biz"],["Mark Zuckerberg","Meta",222,0,"biz"],["Larry Ellison","Oracle",190,0,"biz"],["Bernard Arnault","LVMH",171,0,"biz"],["Jensen Huang","Nvidia",154,0,"biz"],["Warren Buffett","Berkshire Hathaway",149,0,"biz"],["Amancio Ortega","Zara (Inditex)",148,0,"biz"],["Rob Walton","Walmart",146,0,"biz"],["Jim Walton","Walmart",143,0,"biz"],["Michael Dell","Dell Technologies",141,0,"biz"],["Alice Walton","Walmart",134,1,"biz"],["Steve Ballmer","Microsoft",126,0,"biz"],["Carlos Slim Helú","América Movil",125,0,"biz"],["Changpeng Zhao","Binance",110,0,"biz"],["Michael Bloomberg","Bloomberg LP",109,0,"biz"],["Bill Gates","Microsoft",108,0,"biz"],["Françoise Bettencourt Meyers","L'Oréal",100,1,"biz"],["Mukesh Ambani","Reliance Industries",99.7,0,"biz"],["Giancarlo Devasini","Tether",89.3,0,"biz"],["Thomas Peterffy","Interactive Brokers",82.9,0,"biz"],["Julia Koch","Koch Inc.",81.2,1,"biz"],["Charles Koch","Koch Inc.",73.8,0,"biz"],["Zhang Yiming","ByteDance (TikTok)",69.3,0,"biz"],["Zhong Shanshan","Nongfu Spring",68.1,0,"biz"],["Jeff Yass","Susquehanna",67.4,0,"biz"],["Dieter Schwarz","Lidl, Kaufland",67.2,0,"biz"],["Germán Larrea","Grupo México",67.1,0,"biz"],["Gautam Adani","Adani Group",63.8,0,"biz"],["Tadashi Yanai","Uniqlo",61.8,0,"biz"],["Ma Huateng","Tencent",53.8,0,"biz"],["Robin Zeng","CATL",53.2,0,"biz"],["Iris Fontbona","Antofagasta",52.6,1,"biz"],["Masayoshi Son","SoftBank",51.5,0,"biz"],["Ken Griffin","Citadel",49.8,0,"biz"],["Jacqueline Mars","Mars Inc.",49.1,1,"biz"],["Lukas Walton","Walmart",48.9,0,"biz"],["Giovanni Ferrero","Ferrero (Nutella)",48.8,0,"biz"],["Li Ka-shing","CK Hutchison",47,0,"biz"],["Mark Mateschitz","Red Bull",45.8,0,"biz"],["Gianluigi Aponte","MSC shipping",44.5,0,"biz"],["Andrea Pignataro","ION Group",42.6,0,"biz"],["Klaus-Michael Kühne","Kühne + Nagel",41.9,0,"biz"],["Thomas Frist Jr.","HCA Healthcare",41.1,0,"biz"],["Alain Wertheimer","Chanel",39.4,0,"biz"],["Savitri Jindal","Jindal Group",39.1,1,"biz"],["Stephen Schwarzman","Blackstone",38.3,0,"biz"],["Paolo Ardoino","Tether",38,0,"biz"],["William Ding","NetEase",37.9,0,"biz"],["Miriam Adelson","Las Vegas Sands",37.5,1,"biz"],["Alexey Mordashov","Severstal",37,0,"biz"],["Colin Huang","Pinduoduo (Temu)",36.6,0,"biz"],["Eduardo Saverin","Facebook",35.9,0,"biz"],["Eric Schmidt","Google",35.5,0,"biz"],["Idan Ofer","Shipping, Quantum Pacific",34.6,0,"biz"],["Eyal Ofer","Zodiac Group",33.6,0,"biz"],["He Xiangjian","Midea appliances",33.2,0,"biz"],["Abigail Johnson","Fidelity Investments",33.2,1,"biz"],["Zheng Shuliang","China Hongqiao (aluminum)",33.2,0,"biz"],["Marilyn Simons","Renaissance Technologies",32.5,1,"biz"],["Robert Pera","Ubiquiti",31.7,0,"biz"],["Phil Knight","Nike",31.1,0,"biz"],["Michal Strnad","Czechoslovak Group",31.1,0,"biz"],["Lakshmi Mittal","ArcelorMittal steel",31.0,0,"biz"],["Elaine Marshall","Koch Inc. stake",30.9,1,"biz"],["Shiv Nadar","HCLTech",30.9,0,"biz"],["Henry Samueli","Broadcom",30.8,0,"biz"],["Melinda French Gates","Microsoft fortune",30.3,1,"biz"],["Stefan Quandt","BMW",30.1,0,"biz"],["Reinhold Würth","Würth Group",30.1,0,"biz"],["Lyndal Stephens Greth","Oil & gas",30.0,1,"biz"],["Len Blavatnik","Warner Music Group",29.9,0,"biz"],["Susanne Klatten","BMW",29.7,1,"biz"],["Vladimir Potanin","Nornickel",29.7,0,"biz"],["Vagit Alekperov","Lukoil",29.5,0,"biz"],["François Pinault","Kering (Gucci)",29.5,0,"biz"],["Jack Ma","Alibaba",29.1,0,"biz"],["Prajogo Pangestu","Barito Pacific",28.6,0,"biz"],["MacKenzie Scott","Amazon",28.6,1,"biz"],["Aliko Dangote","Dangote Group",28.5,0,"biz"],["Peter Thiel","Palantir, PayPal",28.4,0,"biz"],["Emmanuel Besnier","Lactalis dairy",28.3,0,"biz"],["Leonid Mikhelson","Novatek gas",28.3,0,"biz"],["Daniel Gilbert","Rocket Companies",27.9,0,"biz"],["Lei Jun","Xiaomi",27.9,0,"biz"],["Andreas Bechtolsheim","Arista Networks",27.9,0,"biz"],["Pham Nhat Vuong","Vingroup",27.7,0,"biz"],["Vicky Safra","Safra banking",27.1,1,"biz"],["Jay Y. Lee","Samsung",27.0,0,"biz"],["Cyrus Poonawalla","Serum Institute of India",27.0,0,"biz"],["Rick Cohen","Symbotic",26.3,0,"biz"],["Israel Englander","Millennium Management",25.8,0,"biz"],["Suleiman Kerimov","Polyus gold",25.7,0,"biz"],["Dilip Shanghvi","Sun Pharma",25.6,0,"biz"],["Vladimir Lisin","NLMK steel",25.5,0,"biz"],["Gina Rinehart","Hancock Prospecting",25.5,1,"biz"],["Stuart Hoegner","Tether",24.7,0,"biz"],["Huang Shilin","CATL",24.4,0,"biz"],["Christy Walton","Walmart",24.3,1,"biz"],["Stefan Persson","H&M",24.2,0,"biz"],["Gennady Timchenko","Volga Group",24.2,0,"biz"],["David Tepper","Appaloosa, Carolina Panthers",23.7,0,"biz"],["Harry Triguboff","Meriton apartments",23.4,0,"biz"],["Steve Cohen","Point72, New York Mets",23.0,0,"biz"],["Rupert Murdoch","Fox, News Corp",22.7,0,"biz"],["Diane Hendricks","ABC Supply",22.3,1,"biz"],["Stan Kroenke","LA Rams, Arsenal",22.2,0,"biz"],["Todd Graves","Raising Cane's",22.0,0,"biz"],["Ernest Garcia II","Carvana",21.5,0,"biz"],["Wang Chuanfu","BYD",21.5,0,"biz"],["John Fredriksen","Shipping",21.2,0,"biz"],["Kumar Birla","Aditya Birla Group",21.1,0,"biz"],["Michael Platt","BlueCrest Capital",20.9,0,"biz"],["Vinod Adani","Adani Group",20.8,0,"biz"],["Qin Yinglin","Muyuan Foods",20.8,0,"biz"],["Chen Tianshi","Cambricon chips",20.7,0,"biz"],["Dang Yanbao","Baofeng Energy",20.7,0,"biz"],["Kwong Siu-hing","Sun Hung Kai Properties",20.7,1,"biz"],["Henry Nicholas III","Broadcom",20.6,0,"biz"],["Andrey Melnichenko","EuroChem",20.4,0,"biz"],["Andrew Forrest","Fortescue",20.3,0,"biz"],["Jerry Jones","Dallas Cowboys",20.3,0,"biz"],["Takemitsu Takizaki","Keyence",20.3,0,"biz"],["André Esteves","BTG Pactual",20.2,0,"biz"],["Renata Kellnerová","PPF Group",20.2,1,"biz"],["Low Tuck Kwong","Bayan Resources",20.2,0,"biz"],["Nancy Walton Laurie","Walmart",20.0,1,"biz"],["Prince Alwaleed bin Talal","Kingdom Holding",19.9,0,"biz"],["Dhanin Chearavanont","CP Group",19.9,0,"biz"],["John Doerr","Kleiner Perkins",19.8,0,"biz"],["Jorge Paulo Lemann","3G Capital, AB InBev",19.8,0,"biz"],["R. Budi Hartono","Djarum, Bank Central Asia",19.6,0,"biz"],["Alejandro Baillères","Grupo BAL",19.5,0,"biz"],["Philip Anschutz","Anschutz Corp.",19.4,0,"biz"],["John Menard Jr.","Menards",19.4,0,"biz"],["Chen Jianhua","Hengli Group",19.3,0,"biz"],["Donald Bren","Irvine Company",19.2,0,"biz"],["Georg Schaeffler","Schaeffler",19.2,0,"biz"],["Brett Adcock","Figure AI",19.1,0,"biz"],["Karl Albrecht Jr.","Aldi",19.1,0,"biz"],["Beate Heister","Aldi",19.1,1,"biz"],["Michael Hartono","Djarum, Bank Central Asia",18.9,0,"biz"],["Nik Storonsky","Revolut",18.8,0,"biz"],["Eric Li","Geely",18.7,0,"biz"],["Zhong Huijuan","Hansoh Pharma",18.7,1,"biz"],["Torstein Hagen","Viking cruises",18.4,0,"biz"],["James Ratcliffe","INEOS",18.4,0,"biz"],["Wang Ning","Pop Mart (Labubu)",18.4,0,"biz"],["Ludwig Merckle","Merckle family holdings",18.3,0,"biz"],["Sarath Ratanavadi","Gulf Energy",18.1,0,"biz"],["Theo Albrecht Jr.","Aldi, Trader Joe's",18.0,0,"biz"],["Edwin Chen","Surge AI",18.0,0,"biz"],["Charlene de Carvalho-Heineken","Heineken",17.9,1,"biz"],["Eric Smidt","Harbor Freight Tools",17.9,0,"biz"],["John Collison","Stripe",17.5,0,"biz"],["Patrick Collison","Stripe",17.5,0,"biz"],["David Sun","Kingston Technology",17.4,0,"biz"],["John Tu","Kingston Technology",17.4,0,"biz"],["Brad Jacobs","QXO",17.1,0,"biz"],["Jan Koum","WhatsApp",17.1,0,"biz"],["Zhou Qunfei","Lens Technology",17.1,1,"biz"],["Lu Xiangyang","BYD stake",17.0,0,"biz"],["Stephen Ross","Related Companies",17.0,0,"biz"],["Arthur Dantchik","Susquehanna",16.9,0,"biz"],["Li Shuirong","Rongsheng Petrochemical",16.9,0,"biz"],["Anders Holch Povlsen","Bestseller",16.9,0,"biz"],["Wang Wei","SF Express",16.6,0,"biz"],["Mikhail Fridman","Alfa Group",16.5,0,"biz"],["Enrique Razon Jr.","ICTSI ports",16.5,0,"biz"],["George Kaiser","Kaiser-Francis Oil",16.2,0,"biz"],["Charles Ergen","EchoStar",16.1,0,"biz"],["Peter Mallouk","Creative Planning",16.1,0,"biz"],["Johann Rupert","Richemont (Cartier)",16.1,0,"biz"],["Zhang Zhidong","Tencent",16.1,0,"biz"],["Harold Hamm","Continental Resources",16.0,0,"biz"],["Zou Zhinong","OmniVision chips",15.9,0,"biz"],["Adam Foroughi","AppLovin",15.8,0,"biz"],["Radhakishan Damani","DMart",15.7,0,"biz"],["Friedhelm Loh","Rittal",15.5,0,"biz"],["Peter Woo","Wharf Holdings",15.5,0,"biz"],["Ray Dalio","Bridgewater",15.4,0,"biz"],["Terry Gou","Foxconn",15.3,0,"biz"],["Donald Newhouse","Condé Nast",15.3,0,"biz"],["Hussain Sajwani","DAMAC",15.3,0,"biz"],["James Dyson","Dyson",15.0,0,"biz"],["Shahid Khan","Jacksonville Jaguars",15.0,0,"biz"],["Antonia Ax:son Johnson","Axel Johnson Group",14.8,1,"biz"],["Jaime Gilinski","Gilinski Group",14.7,0,"biz"],["Ann Walton Kroenke","Walmart",14.6,1,"biz"],["Xavier Niel","Iliad (Free)",14.6,0,"biz"],["Alisher Usmanov","Metalloinvest",14.5,0,"biz"],["David Vélez","Nubank",14.5,0,"biz"],["Steven Spielberg","Film director",7.1,0,"film"],["George Lucas","Star Wars creator",5.2,0,"film"],["Michael Jordan","NBA legend",4.3,0,"sport"],["Vince McMahon","WWE promoter",3.6,0,"tv"],["Oprah Winfrey","TV host, media mogul",3.2,1,"tv"],["Jay-Z","Rapper, liquor brands",2.8,0,"music"],["MrBeast","YouTuber, Beast Industries",2.6,0,"creator"],["Taylor Swift","Singer-songwriter",2.0,1,"music"],["Kim Kardashian","Reality TV, Skims",1.9,1,"creator"],["Peter Jackson","Lord of the Rings director",1.9,0,"film"],["Magic Johnson","NBA legend",1.6,0,"sport"],["Tiger Woods","Golfer",1.5,0,"sport"],["Dick Wolf","Law & Order producer",1.5,0,"tv"],["Tyler Perry","Actor, director (Madea)",1.4,0,"film"],["LeBron James","NBA player",1.4,0,"sport"],["Bruce Springsteen","Rock musician",1.2,0,"music"],["Arnold Schwarzenegger","Actor",1.2,0,"film"],["Cristiano Ronaldo","Soccer player",1.2,0,"sport"],["Jerry Seinfeld","Comedian",1.1,0,"tv"],["Roger Federer","Tennis legend",1.1,0,"sport"],["James Cameron","Avatar director",1.1,0,"film"],["Lionel Messi","Soccer player",1.1,0,"sport"],["Rihanna","Singer, Fenty Beauty",1.0,1,"music"],["Beyoncé","Singer",1.0,1,"music"],["Dr. Dre","Rapper, Beats",1.0,0,"music"],["Madonna","Pop singer",0.85,1,"music"],["Selena Gomez","Singer, Rare Beauty",0.7,1,"music"],["Kylie Jenner","Kylie Cosmetics",0.67,1,"creator"],["Judy Sheindlin","Judge Judy",0.58,1,"tv"],["Celine Dion","Singer",0.57,1,"music"],["Ion Tiriac","Tennis, then banking",2.4,0,"sport"],["David Beckham","Soccer legend",0.7,0,"sport"],["Tom Brady","NFL quarterback",0.65,0,"sport"],["Michael Schumacher","F1 champion",0.6,0,"sport"],["Lewis Hamilton","F1 champion",0.55,0,"sport"],["Alex Rodriguez","MLB star",0.55,0,"sport"],["Shaquille O'Neal","NBA legend",0.5,0,"sport"],["Vinnie Johnson","NBA, then auto parts",0.5,0,"sport"],["Rick Fox","NBA player, esports",0.47,0,"sport"],["Neymar","Soccer player",0.45,0,"sport"],["Kevin Durant","NBA player",0.4,0,"sport"],["Fran Tarkenton","NFL quarterback",0.4,0,"sport"],["Rafael Nadal","Tennis legend",0.4,0,"sport"],["Triple H","WWE wrestler, executive",0.4,0,"sport"],["Stephanie McMahon","WWE executive",0.4,1,"sport"],["Greg Norman","Golfer, LIV Golf",0.4,0,"sport"],["Jack Nicklaus","Golf legend",0.4,0,"sport"],["Steph Curry","NBA player",0.35,0,"sport"],["Canelo Álvarez","Boxer",0.35,0,"sport"],["Karim Benzema","Soccer player",0.35,0,"sport"],["Rory McIlroy","Golfer",0.35,0,"sport"],["Hakeem Olajuwon","NBA legend",0.3,0,"sport"],["David Robinson","NBA legend",0.3,0,"sport"],["Russell Westbrook","NBA player",0.3,0,"sport"],["Luol Deng","NBA player",0.3,0,"sport"],["Peyton Manning","NFL quarterback",0.3,0,"sport"],["Roger Staubach","NFL quarterback",0.3,0,"sport"],["Roger Goodell","NFL commissioner",0.3,0,"sport"],["Serena Williams","Tennis legend",0.3,1,"sport"],["Phil Mickelson","Golfer",0.3,0,"sport"],["Dale Earnhardt Jr.","NASCAR driver",0.3,0,"sport"],["Max Verstappen","F1 champion",0.3,0,"sport"],["Mario Lemieux","Hockey legend",0.3,0,"sport"],["Fernando Alonso","F1 driver",0.26,0,"sport"],["Sachin Tendulkar","Cricket legend",0.25,0,"sport"],["Grant Hill","NBA legend",0.25,0,"sport"],["Dwayne Johnson","Actor, ex-wrestler",0.8,0,"film"],["Shah Rukh Khan","Bollywood star",1.0,0,"film"],["Tom Cruise","Actor",0.6,0,"film"],["Simon Cowell","TV judge, producer",0.6,0,"tv"],["Ryan Seacrest","TV host",0.5,0,"tv"],["Robert De Niro","Actor",0.5,0,"film"],["Kate Hudson","Actor",0.5,1,"film"],["Ashton Kutcher","Actor, investor",0.5,0,"film"],["George Clooney","Actor",0.5,0,"film"],["Zhao Wei","Chinese actor, director",0.5,1,"film"],["Mel Gibson","Actor, director",0.425,0,"film"],["Brad Pitt","Actor",0.4,0,"film"],["Keanu Reeves","Actor",0.4,0,"film"],["Tom Hanks","Actor",0.4,0,"film"],["Dr. Phil","TV host",0.4,0,"tv"],["Mark Wahlberg","Actor",0.4,0,"film"],["Clint Eastwood","Actor, director",0.4,0,"film"],["Sylvester Stallone","Actor",0.4,0,"film"],["Jack Nicholson","Actor",0.4,0,"film"],["Jackie Chan","Actor",0.4,0,"film"],["Jennifer Lopez","Singer, actor",0.4,1,"music"],["Will Smith","Actor",0.35,0,"film"],["Harrison Ford","Actor",0.35,0,"film"],["Michael Douglas","Actor",0.35,0,"film"],["Ryan Reynolds","Actor, Mint Mobile",0.35,0,"film"],["Jennifer Aniston","Actor",0.32,1,"film"],["Julia Roberts","Actor",0.3,1,"film"],["Joe Rogan","Podcaster",0.3,0,"creator"],["Leonardo DiCaprio","Actor",0.3,0,"film"],["Reese Witherspoon","Actor, producer",0.3,1,"film"],["Edward Norton","Actor",0.3,0,"film"],["Denzel Washington","Actor",0.3,0,"film"],["Ben Affleck","Actor, director",0.3,0,"film"],["Robert Downey Jr.","Actor",0.3,0,"film"],["Ariana Grande","Singer, actor",0.275,1,"music"],["Salman Khan","Bollywood star",0.26,0,"film"],["Sandra Bullock","Actor",0.25,1,"film"],["Nicole Kidman","Actor",0.25,1,"film"],["Julia Louis-Dreyfus","Actor",0.25,1,"tv"],["Samuel L. Jackson","Actor",0.25,0,"film"],["John Travolta","Actor",0.25,0,"film"],["Drake","Rapper",0.4,0,"music"],["Kanye West","Rapper, designer",0.35,0,"music"],["Eminem","Rapper",0.3,0,"music"],["Pharrell Williams","Producer, designer",0.25,0,"music"],["Master P","Rapper, entrepreneur",0.2,0,"music"],["Nas","Rapper",0.2,0,"music"],["Swizz Beatz","Producer",0.2,0,"music"],["Kendrick Lamar","Rapper",0.2,0,"music"],["Rick Ross","Rapper",0.18,0,"music"],["Usher","Singer",0.18,0,"music"],["Lil Wayne","Rapper",0.17,0,"music"],["Ice Cube","Rapper, actor",0.16,0,"music"],["Snoop Dogg","Rapper",0.16,0,"music"],["Birdman","Record executive",0.15,0,"music"],["Daddy Yankee","Reggaeton star",0.15,0,"music"],["Nicki Minaj","Rapper",0.15,1,"music"],["KSI","YouTuber, Prime drink",0.15,0,"creator"],["Bad Bunny","Singer",0.14,0,"music"],["LL Cool J","Rapper, actor",0.13,0,"music"],["Pitbull","Rapper",0.12,0,"music"],["Cardi B","Rapper",0.12,1,"music"],["DJ Khaled","DJ, producer",0.11,0,"music"],["50 Cent","Rapper",0.1,0,"music"],["Yo Gotti","Rapper",0.1,0,"music"],["Ad-Rock","Beastie Boys",0.1,0,"music"],["Mike D","Beastie Boys",0.1,0,"music"],["Trey Parker","South Park co-creator",1.5,0,"tv"],["Matt Stone","South Park co-creator",1.5,0,"tv"],["Byron Allen","Comedian, media owner",1.0,0,"tv"],["Matt Groening","Simpsons creator",0.6,0,"tv"],["Ellen DeGeneres","TV host",0.5,1,"tv"],["Adam Sandler","Actor, comedian",0.5,0,"film"],["Jay Leno","TV host",0.45,0,"tv"],["Larry David","Comedian",0.4,0,"tv"],["Seth MacFarlane","Family Guy creator",0.4,0,"tv"],["David Letterman","TV host",0.4,0,"tv"],["Kevin Hart","Comedian, actor",0.3,0,"film"],["Dan Aykroyd","Actor, vodka brand",0.25,0,"film"],["Ray Romano","Comedian, actor",0.2,0,"tv"],["Steve Harvey","TV host",0.2,0,"tv"],["Conan O'Brien","TV host",0.2,0,"tv"],["Jake Paul","YouTuber, boxer",0.2,0,"creator"],["Eddie Murphy","Actor, comedian",0.2,0,"film"],["Bill Murray","Actor",0.18,0,"film"],["Ricky Gervais","Comedian",0.17,0,"tv"],["Drew Carey","Game show host",0.165,0,"tv"],["Terry Fator","Ventriloquist",0.16,0,"tv"],["Stefan Raab","German TV host",0.16,0,"tv"],["Steve Martin","Comedian, actor",0.15,0,"film"],["Rowan Atkinson","Mr. Bean actor",0.15,0,"film"],["Bill Maher","TV host",0.14,0,"tv"],["Jeff Dunham","Ventriloquist",0.14,0,"tv"],["Jon Stewart","TV host",0.13,0,"tv"],["Kevin James","Actor",0.12,0,"film"],["Martin Lawrence","Actor",0.11,0,"film"],["Larry the Cable Guy","Comedian",0.1,0,"tv"],["Jeff Foxworthy","Comedian",0.1,0,"tv"],["Dave Chappelle","Comedian",0.1,0,"tv"],["Dennis Miller","Comedian",0.1,0,"tv"],["Tracey Ullman","Comedian",0.1,1,"tv"],["Mel Brooks","Comedy legend",0.1,0,"film"],["Trevor Noah","Comedian, TV host",0.1,0,"tv"],["Jeffree Star","Beauty YouTuber",0.16,0,"creator"],["Logan Paul","YouTuber, Prime drink",0.15,0,"creator"],["Ryan Kaji","Kid YouTuber, Ryan's World",0.1,0,"creator"],["Paul McCartney","Beatles legend",1.2,0,"music"],["Elton John","Singer",0.65,0,"music"],["Bob Dylan","Singer-songwriter",0.5,0,"music"],["Victoria Beckham","Singer, fashion designer",0.45,1,"music"],["Katy Perry","Pop singer",0.4,1,"music"],["Shania Twain","Country singer",0.4,1,"music"],["Barbra Streisand","Singer, actor",0.4,1,"music"],["Cher","Singer, actor",0.36,1,"music"],["Mariah Carey","Singer",0.35,1,"music"],["Justin Bieber","Pop singer",0.3,0,"music"],["J.K. Rowling","Harry Potter author",1.2,1,"book"],["Paris Hilton","Media personality, DJ",1.0,1,"creator"]].map(([n,c,w,f,t],i)=>({n,c,w,f:!!f,t,i}));
+const TC=["#d9d4cf","#3a86ff","#38b000","#ffd60a","#fb8500","#e63946"],EMO=["⬜","🟦","🟩","🟨","🟧","🟥"];
+const TITLES=["BROKE","INTERN","ASSISTANT","ASSOCIATE","ANALYST","TEAM LEAD","MANAGER","SENIOR MANAGER","DIRECTOR","SENIOR DIRECTOR","VICE PRESIDENT","SENIOR VP","CFO","COO","CEO","TYCOON"];
+const SPORT={"Michael Jordan":"🏀","Magic Johnson":"🏀","LeBron James":"🏀","Tiger Woods":"⛳","Cristiano Ronaldo":"⚽","Lionel Messi":"⚽","Roger Federer":"🎾","Ion Tiriac":"🎾","David Beckham":"⚽","Tom Brady":"🏈","Michael Schumacher":"🏎️","Lewis Hamilton":"🏎️","Alex Rodriguez":"⚾","Shaquille O'Neal":"🏀","Vinnie Johnson":"🏀","Rick Fox":"🏀","Neymar":"⚽","Kevin Durant":"🏀","Fran Tarkenton":"🏈","Rafael Nadal":"🎾","Triple H":"🤼","Stephanie McMahon":"🤼","Greg Norman":"⛳","Jack Nicklaus":"⛳","Steph Curry":"🏀","Canelo Álvarez":"🥊","Karim Benzema":"⚽","Rory McIlroy":"⛳","Hakeem Olajuwon":"🏀","David Robinson":"🏀","Russell Westbrook":"🏀","Luol Deng":"🏀","Peyton Manning":"🏈","Roger Staubach":"🏈","Roger Goodell":"🏈","Serena Williams":"🎾","Phil Mickelson":"⛳","Dale Earnhardt Jr.":"🏁","Max Verstappen":"🏎️","Mario Lemieux":"🏒","Fernando Alonso":"🏎️","Sachin Tendulkar":"🏏","Grant Hill":"🏀"};
+const SL={"🎾": "Tennis", "⚽": "Soccer", "🏈": "Football", "🏎️": "F1", "⚾": "Baseball", "🏀": "Basketball", "🤼": "Wrestling", "⛳": "Golf", "🥊": "Boxing", "🏁": "NASCAR", "🏒": "Hockey", "🏏": "Cricket"};
+const KIND={book:["📚","Author","#6b4f2a"],biz:["💼","Business","#7a5a3a"],music:["🎤","Music","#a4161a"],film:["🎬","Film","#5c3d8a"],tv:["📺","TV","#1d5c9e"],sport:["🏆","Sports","#2d7a3a"],creator:["▶️","Creator","#c1121f"]};
+const kind=p=>{const k=KIND[p.t]||KIND.biz;return {ic:SPORT[p.n]||k[0],lb:SPORT[p.n]?SL[SPORT[p.n]]:k[1],c:k[2]}};
+const badge=p=>{const k=kind(p);return `<span class="bdg" style="background:${k.c}" aria-hidden="true">${k.ic}</span>`};
+const chip=p=>{const k=kind(p);return `<span class="chip" style="background:${k.c}">${k.ic} ${esc(k.lb)}</span>`};
+const PLAN=[0,0,0,0,1,1,1,2,2,2,3,3,4,4,5],ROUNDS=PLAN.length,MAXT=TITLES.length-1,PER=5;
+const TIERS=[[3,"Obvious",10],[2,"Common",25],[1.5,"Uncommon",40],[1.2,"Rare",60],[1.06,"Very rare",80],[1,"Generational",100]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=(()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()})();
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const SB="https://tsyiwfdqqpsctvniofbx.supabase.co",SBK="sb_publishable_l47rSRN-IIsSwC4mEZtEuQ_CyLQqyRe";
+const sbHead={apikey:SBK,Authorization:"Bearer "+SBK,"Content-Type":"application/json"};
+const playerId=(()=>{let id=store.get("nw-player");if(!id||!/^[0-9a-f-]{36}$/i.test(id)){id=crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));store.set("nw-player",id)}return id})();
+let endless=store.get("nw-endless")===true;
+async function fn(name,body){const r=await fetch(SB+"/functions/v1/"+name,{method:"POST",headers:sbHead,body:JSON.stringify(body)});let d={};try{d=await r.json()}catch(e){}return {ok:r.ok,status:r.status,d}}
+function rng(seed){let h=1779033703^seed.length;for(const ch of seed){h=Math.imul(h^ch.charCodeAt(0),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}}
+const tierOf=(a,b)=>{const r=Math.max(a,b)/Math.min(a,b);return TIERS.find(t=>r>=t[0])};
+const money=w=>w<1?"$"+Math.round(w*1000)+"M":"$"+(w>=100?Math.round(w):w.toFixed(w<10?2:1).replace(/\.?0+$/,""))+"B";
+const R=(x,y,w,h,c,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"${r?` rx="${r}"`:""} fill="${c}"/>`;
+
+function pix(svg,cv){const img=new Image();img.onload=()=>{const g=cv.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.clearRect(0,0,cv.width,cv.height);g.drawImage(img,0,0,cv.width,cv.height)};img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg"'))}
+const faceCv=(p,size=256)=>{const c=document.createElement("canvas");c.width=c.height=size;c.className="face px";c.setAttribute("role","img");c.setAttribute("aria-label","Portrait of "+p.n);pix(face(p),c);return c};
+// pixel portrait: a made-up character picked from the name, not a likeness
+const SKIN=["#ffe0bd","#f1c27d","#e0ac69","#c68642","#8d5524"],HAIR=["#2b1d0e","#5a3825","#a0522d","#d9c27e","#b0b0b0","#e8e8e8","#1a1a1a"],SUIT=["#333c57","#29366f","#5d275d","#257179","#566c86","#1a1c2c","#b13e53"],BG=["#7a1020","#a4161a","#f2c14e","#d68c45","#5c3d2e","#c2ab9c"];
+const LOOK={"Elon Musk":"1bs","Larry Page":"1gs","Sergey Brin":"1gb","Jeff Bezos":"1xx","Mark Zuckerberg":"1bs","Larry Ellison":"1gs","Bernard Arnault":"1gs","Jensen Huang":"2gs","Warren Buffett":"0ws","Amancio Ortega":"1gs","Rob Walton":"1ws","Jim Walton":"1gs","Michael Dell":"1bs","Alice Walton":"1go","Steve Ballmer":"1xx","Carlos Slim Helú":"2gs","Changpeng Zhao":"2ks","Michael Bloomberg":"1gs","Bill Gates":"1gs","Françoise Bettencourt Meyers":"1bo","Mukesh Ambani":"3ks","Giancarlo Devasini":"1gs","Thomas Peterffy":"1ws","Julia Koch":"1nl","Charles Koch":"1wb","Zhang Yiming":"2ks","Zhong Shanshan":"2ks","Jeff Yass":"1gb","Dieter Schwarz":"1ws","Germán Larrea":"2gs","Gautam Adani":"3gb","Tadashi Yanai":"2gs","Ma Huateng":"2ks","Robin Zeng":"2ks","Iris Fontbona":"1bo","Masayoshi Son":"2xx","Ken Griffin":"1gs","Jacqueline Mars":"1go","Lukas Walton":"1bs","Giovanni Ferrero":"1gs","Li Ka-shing":"2gb","Mark Mateschitz":"1bs","Gianluigi Aponte":"1wb","Andrea Pignataro":"1ds","Klaus-Michael Kühne":"1wb","Thomas Frist Jr.":"1ws","Alain Wertheimer":"1gs","Savitri Jindal":"3ko","Stephen Schwarzman":"1gs","Paolo Ardoino":"1ks","William Ding":"2ks","Miriam Adelson":"1no","Alexey Mordashov":"1gs","Colin Huang":"2ks","Eduardo Saverin":"2xx","Eric Schmidt":"1gb","Idan Ofer":"1gs","Eyal Ofer":"1gs","He Xiangjian":"2gs","Abigail Johnson":"1no","Zheng Shuliang":"2ks","Marilyn Simons":"1go","Robert Pera":"1ds","Phil Knight":"1ws","Michal Strnad":"1bs","Lakshmi Mittal":"3ks","Elaine Marshall":"1no","Shiv Nadar":"3ws","Henry Samueli":"1gb","Melinda French Gates":"1bl","Stefan Quandt":"1gs","Reinhold Würth":"1ws","Lyndal Stephens Greth":"1no","Len Blavatnik":"1gs","Susanne Klatten":"1no","Vladimir Potanin":"1gs","Vagit Alekperov":"1gs","François Pinault":"1ws","Jack Ma":"2ks","Prajogo Pangestu":"2gs","MacKenzie Scott":"1bl","Aliko Dangote":"4ks","Peter Thiel":"1bs","Emmanuel Besnier":"1gs","Leonid Mikhelson":"1gs","Daniel Gilbert":"1gb","Lei Jun":"2ks","Andreas Bechtolsheim":"1gs","Pham Nhat Vuong":"2ks","Vicky Safra":"1no","Jay Y. Lee":"2ks","Cyrus Poonawalla":"3ws","Rick Cohen":"1gs","Israel Englander":"1gb","Suleiman Kerimov":"2ks","Dilip Shanghvi":"3gs","Vladimir Lisin":"1gs","Gina Rinehart":"1bo","Stuart Hoegner":"1ds","Huang Shilin":"2ks","Christy Walton":"1no","Stefan Persson":"1ws","Gennady Timchenko":"1gs","David Tepper":"1gb","Harry Triguboff":"1wb","Steve Cohen":"1gb","Rupert Murdoch":"1wb","Diane Hendricks":"1no","Stan Kroenke":"1gs","Todd Graves":"1bs","Ernest Garcia II":"2gs","Wang Chuanfu":"2ks","John Fredriksen":"1gs","Kumar Birla":"3gs","Michael Platt":"1xx","Vinod Adani":"3gs","Qin Yinglin":"2ks","Chen Tianshi":"2ks","Dang Yanbao":"2ks","Kwong Siu-hing":"2go","Henry Nicholas III":"1ds","Andrey Melnichenko":"1gs","Andrew Forrest":"1gs","Jerry Jones":"1ws","Takemitsu Takizaki":"2gs","André Esteves":"2ks","Renata Kellnerová":"1nl","Low Tuck Kwong":"2gs","Nancy Walton Laurie":"1no","Prince Alwaleed bin Talal":"2ks","Dhanin Chearavanont":"2gs","John Doerr":"1gs","Jorge Paulo Lemann":"1xb","R. Budi Hartono":"2gs","Alejandro Baillères":"1gs","Philip Anschutz":"1gs","John Menard Jr.":"1gs","Chen Jianhua":"2ks","Donald Bren":"1ws","Georg Schaeffler":"1gs","Brett Adcock":"1bs","Karl Albrecht Jr.":"1gs","Beate Heister":"1go","Michael Hartono":"2gs","Nik Storonsky":"1ds","Eric Li":"2ks","Zhong Huijuan":"2ko","Torstein Hagen":"1ws","James Ratcliffe":"1gs","Wang Ning":"2ks","Ludwig Merckle":"1bs","Sarath Ratanavadi":"2ks","Theo Albrecht Jr.":"1gs","Edwin Chen":"2ks","Charlene de Carvalho-Heineken":"1nl","Eric Smidt":"1gs","John Collison":"1rs","Patrick Collison":"1rs","David Sun":"2gs","John Tu":"2gs","Brad Jacobs":"1gs","Jan Koum":"1xx","Zhou Qunfei":"2kl","Lu Xiangyang":"2ks","Stephen Ross":"1gs","Arthur Dantchik":"1gs","Li Shuirong":"2ks","Anders Holch Povlsen":"1bs","Wang Wei":"2ks","Mikhail Fridman":"1gs","Enrique Razon Jr.":"2gs","George Kaiser":"1wb","Charles Ergen":"1gs","Peter Mallouk":"2ds","Johann Rupert":"1gs","Zhang Zhidong":"2ks","Harold Hamm":"1ws","Zou Zhinong":"2ks","Adam Foroughi":"2ds","Radhakishan Damani":"3ws","Friedhelm Loh":"1gs","Peter Woo":"2gs","Ray Dalio":"1gb","Terry Gou":"2gs","Donald Newhouse":"1ws","Hussain Sajwani":"3gs","James Dyson":"1gs","Shahid Khan":"3gs","Antonia Ax:son Johnson":"1no","Jaime Gilinski":"1gs","Ann Walton Kroenke":"1bo","Xavier Niel":"1gs","Alisher Usmanov":"1xx","David Vélez":"2ks","Steven Spielberg":"1gs","George Lucas":"1ws","Michael Jordan":"4xx","Vince McMahon":"1gs","Oprah Winfrey":"3kl","Jay-Z":"4ks","MrBeast":"1bs","Taylor Swift":"0nl","Kim Kardashian":"2kl","Peter Jackson":"1gs","Magic Johnson":"4xx","Tiger Woods":"3ks","Dick Wolf":"1wb","Tyler Perry":"4ks","LeBron James":"4ks","Bruce Springsteen":"1gs","Arnold Schwarzenegger":"1bs","Cristiano Ronaldo":"2ks","Jerry Seinfeld":"1gs","Roger Federer":"1ds","James Cameron":"1gs","Lionel Messi":"1bs","Rihanna":"3kl","Beyoncé":"3nl","Dr. Dre":"4ks","Madonna":"0nl","Selena Gomez":"2kl","Kylie Jenner":"2kl","Judy Sheindlin":"1no","Celine Dion":"1bl","Ion Tiriac":"1gs","David Beckham":"1bs","Tom Brady":"1bs","Michael Schumacher":"1bs","Lewis Hamilton":"3ks","Alex Rodriguez":"2ks","Shaquille O'Neal":"4xx","Vinnie Johnson":"4xx","Rick Fox":"3ks","Neymar":"2ks","Kevin Durant":"4ks","Fran Tarkenton":"1ws","Rafael Nadal":"1ds","Triple H":"1bs","Stephanie McMahon":"1nl","Greg Norman":"1ws","Jack Nicklaus":"1ws","Steph Curry":"3ks","Canelo Álvarez":"1rs","Karim Benzema":"2ks","Rory McIlroy":"1ds","Hakeem Olajuwon":"4ks","David Robinson":"4xx","Russell Westbrook":"4ks","Luol Deng":"4ks","Peyton Manning":"1bs","Roger Staubach":"1ws","Roger Goodell":"1gs","Serena Williams":"4kl","Phil Mickelson":"1gs","Dale Earnhardt Jr.":"1rs","Max Verstappen":"1bs","Mario Lemieux":"1gs","Fernando Alonso":"1ks","Sachin Tendulkar":"3ks","Grant Hill":"4xx","Dwayne Johnson":"3xx","Shah Rukh Khan":"3ks","Tom Cruise":"1ds","Simon Cowell":"1ks","Ryan Seacrest":"1bs","Robert De Niro":"1gs","Kate Hudson":"1nl","Ashton Kutcher":"1bs","George Clooney":"1gs","Zhao Wei":"2kl","Mel Gibson":"1gs","Brad Pitt":"1bs","Keanu Reeves":"1do","Tom Hanks":"1gs","Dr. Phil":"1xx","Mark Wahlberg":"1ds","Clint Eastwood":"1ws","Sylvester Stallone":"1ds","Jack Nicholson":"1gb","Jackie Chan":"2ks","Jennifer Lopez":"2bl","Will Smith":"3ks","Harrison Ford":"1gs","Michael Douglas":"1gs","Ryan Reynolds":"1bs","Jennifer Aniston":"1nl","Julia Roberts":"1bl","Joe Rogan":"1xx","Leonardo DiCaprio":"1bs","Reese Witherspoon":"1nl","Edward Norton":"1bs","Denzel Washington":"4gs","Ben Affleck":"1ds","Robert Downey Jr.":"1ds","Ariana Grande":"1bl","Salman Khan":"3ks","Sandra Bullock":"1dl","Nicole Kidman":"0nl","Julia Louis-Dreyfus":"1dl","Samuel L. Jackson":"4xx","John Travolta":"1xx","Drake":"3ks","Kanye West":"4ks","Eminem":"1bs","Pharrell Williams":"3ks","Master P":"4ks","Nas":"4ks","Swizz Beatz":"4ks","Kendrick Lamar":"4ks","Rick Ross":"4xx","Usher":"4ks","Lil Wayne":"4kl","Ice Cube":"4ks","Snoop Dogg":"4kl","Birdman":"4xx","Daddy Yankee":"2ks","Nicki Minaj":"3kl","KSI":"4ks","Bad Bunny":"2ks","LL Cool J":"4xx","Pitbull":"1xx","Cardi B":"3kl","DJ Khaled":"3xx","50 Cent":"4xx","Yo Gotti":"4ks","Ad-Rock":"1gs","Mike D":"1gs","Trey Parker":"1bs","Matt Stone":"1bs","Byron Allen":"4ks","Matt Groening":"1gs","Ellen DeGeneres":"1ns","Adam Sandler":"1ds","Jay Leno":"1gs","Larry David":"1gb","Seth MacFarlane":"1ds","David Letterman":"1ws","Kevin Hart":"4xx","Dan Aykroyd":"1gs","Ray Romano":"1gs","Steve Harvey":"4xx","Conan O'Brien":"1rs","Jake Paul":"1bs","Eddie Murphy":"4ks","Bill Murray":"1gs","Ricky Gervais":"1gs","Drew Carey":"1gs","Terry Fator":"1bs","Stefan Raab":"1bs","Steve Martin":"1ws","Rowan Atkinson":"1gs","Bill Maher":"1gs","Jeff Dunham":"1gs","Jon Stewart":"1gs","Kevin James":"1ds","Martin Lawrence":"4ks","Larry the Cable Guy":"1bs","Jeff Foxworthy":"1gs","Dave Chappelle":"4ks","Dennis Miller":"1gs","Tracey Ullman":"1bo","Mel Brooks":"1ws","Trevor Noah":"3ks","Jeffree Star":"1ns","Logan Paul":"1bs","Ryan Kaji":"2ks","Paul McCartney":"1gs","Elton John":"1bs","Bob Dylan":"1gs","Victoria Beckham":"1bo","Katy Perry":"1kl","Shania Twain":"1bl","Barbra Streisand":"1nl","Cher":"1kl","Mariah Carey":"2nl","Justin Bieber":"1bs","J.K. Rowling":"1nl","Paris Hilton":"0nl"};
+const HC={k:"#1a1a1a",d:"#2b1d0e",b:"#5a3825",n:"#e8c66a",g:"#a8a8a8",w:"#e8e8e8",r:"#b5532a",x:"#000"},ST={s:0,b:1,l:2,o:3,x:4};
+function face(p){
+  const r=rng(p.n),pick=a=>a[Math.floor(r()*a.length)];
+  let sk=pick(SKIN),hc=pick(HAIR);const su=pick(SUIT),bg=pick(BG),tie=pick(["#b13e53","#ffcd75","#41a6f6","#38b764"]);
+  let style=p.f?2+Math.floor(r()*2):Math.floor(r()*3);const glasses=r()<.35,smile=r()<.5;
+  const lk=LOOK[p.n];if(lk){sk=["#ffe3c4","#f1c27d","#d9a066","#a8693a","#6b3e1f"][+lk[0]];hc=HC[lk[1]];style=ST[lk[2]]}
+  let s=R(0,0,16,16,bg);
+  if(style===2)s+=`<path d="M3 6.5C2.5 1.4 13.5 1.4 13 6.5L13.3 11.6Q13.4 13.2 11.6 13.1L11 8.5H5L4.4 13.1Q2.6 13.2 2.7 11.6Z" fill="${hc}"/>`;                                   // long hair behind
+  s+=R(2,12,12,6,su,3)+R(6.5,12,3,2,"#f4f4f4",.6)+(p.f?R(7,12,2,1,"#ffcd75"):R(7.3,13,1.4,3,tie,.4)); // body, shirt, tie/necklace
+  s+=R(6.5,10,3,2.5,sk)+R(4,2.8,8,8.4,sk,3)+R(3,5.8,1.6,2.4,sk,.8)+R(11.4,5.8,1.6,2.4,sk,.8);       // neck, head, ears
+  if(style===0)s+=`<path d="M3.7 6.8C3 .6 13 .6 12.3 6.8C12 5.4 11.4 4.8 10.6 4.7C9.2 5.3 7 5 5.6 4.6C4.7 4.9 4 5.6 3.7 6.8Z" fill="${hc}"/>`;          // short
+  if(style===1)s+=`<path d="M4.1 3.9Q3.2 5.2 3.7 7L4.4 6.8Q4.1 5.4 4.7 4.3ZM11.9 3.9Q12.8 5.2 12.3 7L11.6 6.8Q11.9 5.4 11.3 4.3Z" fill="${hc}"/>`;          // bald with sides
+  if(style===2||style===3)s+=`<path d="M2.9 9.8C1.9 0 14.1 0 13.1 9.8Q12.4 10.4 11.6 9.8Q12.1 6.2 10.9 5.1Q8.4 6 5.2 5Q3.9 6.4 4.4 9.8Q3.6 10.4 2.9 9.8Z" fill="${hc}"/>`;           // long / bob
+  
+  s+=`<circle cx="6.5" cy="6.6" r=".6" fill="#1a1c2c"/><circle cx="9.5" cy="6.6" r=".6" fill="#1a1c2c"/>`;
+  if(glasses)s+=`<g fill="none" stroke="#1a1c2c" stroke-width=".45"><circle cx="6.5" cy="6.6" r="1.4"/><circle cx="9.5" cy="6.6" r="1.4"/><path d="M7.9 6.6h.2"/></g>`;
+  s+=smile?`<path d="M6.6 8.6q1.4 1.2 2.8 0" fill="none" stroke="#7a3b2e" stroke-width=".5" stroke-linecap="round"/>`:R(7,8.9,2,.5,"#7a3b2e",.25);
+  const G="#ffd166",bd={
+    music:`<rect x="12.4" y="10.9" width="1.2" height="2" rx=".6" fill="${G}"/><rect x="12.85" y="12.9" width=".3" height="1.1" fill="${G}"/><rect x="12.2" y="13.9" width="1.6" height=".35" fill="${G}"/>`,
+    film:`<rect x="11.5" y="12.3" width="3" height="2" fill="${G}"/><path d="M11.5 11.4l3-.5.1.7-3 .5z" fill="#f7efe2"/>`,
+    tv:`<rect x="11.4" y="11.9" width="3.2" height="2.3" fill="#3a86ff" stroke="${G}" stroke-width=".3"/><path d="M12.3 11.9l.7-.8.7.8" fill="none" stroke="${G}" stroke-width=".3"/>`,
+    sport:`<circle cx="13" cy="13" r="1.4" fill="#fb8500"/><path d="M11.6 13h2.8M13 11.6v2.8" stroke="#110a0b" stroke-width=".25"/>`,
+    creator:`<rect x="11.5" y="12" width="3" height="2.1" rx=".6" fill="#e63946"/><path d="M12.6 12.5v1.1l1-.55z" fill="#fff"/>`}[p.t];
+  return `<svg viewBox="0 0 16 16" width="256" height="256">${s}</svg>`;
+}
+
+// money mountain tracker
+const PW=96,PH=48,GR=PH-3,BW=8,BH=2.5;
+const SPOTS=(()=>{const a=[];for(let r=0;r<16;r++)for(let m=-7;m<=7;m++){const x=m*8+(r%2?4:0),y=GR-(r+1)*BH;if(Math.abs(x)+4<=PW/2-2&&y>=15)a.push({x,y,r,k:r+Math.abs(x)/4})}return a.sort((p,q)=>p.k-q.k||p.r-q.r||Math.abs(p.x)-Math.abs(q.x))})();
+const correct=()=>S?S.marks.filter(m=>m!=="❌").length:0;
+function pileSvg(score,manY,bump,grow){
+  let bills=Math.min(score/PER,SPOTS.length);const full=Math.floor(bills+1e-6),frac=bills-full;
+  let s=R(0,GR,PW,3,"#3a2326")+R(0,GR,PW,1,"#7a5a3a");
+  const bill=(p,dy)=>{const x=PW/2+p.x-BW/2,y=p.y+dy,c=p.r%2?"#2f9e44":"#237a35";return R(x,y,BW,BH,"#0f3d1c",.5)+R(x+.5,y+.4,BW-1,BH-.8,c,.35)+`<circle cx="${x+4}" cy="${y+BH/2}" r=".7" fill="#8fd694"/>`};
+  for(let k=0;k<full;k++)s+=bill(SPOTS[k],0);
+  if(frac>.01&&SPOTS[full])s+=bill(SPOTS[full],-(1-frac)*16);
+  let peak=GR;for(let k=0;k<full;k++)if(Math.abs(SPOTS[k].x)<=4)peak=Math.min(peak,SPOTS[k].y);
+  const y=(manY??peak-12)+(grow?-Math.abs(Math.sin(grow*18))*1.5:0),m=PW/2-3,arm=bump?-1:0;
+  s+=manSvg(m,y,arm);
+  if(bump)s+=`<text x="${m+3}" y="${y-2}" font-size="5" fill="#ffd166" text-anchor="middle" font-family="sans-serif" font-weight="bold">$</text>`;
+  return {svg:`<svg viewBox="0 0 ${PW} ${PH}" width="768" height="384">${s}</svg>`,target:peak-12};
+}
+let manY=null,lastTitle="";
+// the player's own character, set in "Your character"
+const SKS=["#ffe3c4","#f1c27d","#d9a066","#a8693a","#6b3e1f"],HCS={k:"#1a1a1a",d:"#2b1d0e",b:"#5a3825",n:"#e8c66a",r:"#b5532a",g:"#a8a8a8",w:"#e8e8e8"},OC=["#c1121f","#ffd166","#3a86ff","#38b000","#7b2cbf","#ff6fae","#1a1a1a"];
+let ME={g:"m",skin:1,hair:"d",outfit:"suit",tie:"#c1121f",dress:"#c1121f"};
+try{const v=JSON.parse(localStorage.getItem("rop-me"));if(v&&typeof v==="object")ME={...ME,...v}}catch(e){}
+function manSvg(m,y,arm){
+  const sk=SKS[ME.skin]||SKS[1],hc=HCS[ME.hair]||HCS.d,suit=ME.outfit!=="dress";let s="";
+  if(ME.g==="f")s+=`<path d="M${m+.7} ${y+2.2}Q${m+.2} ${y+6.2} ${m+1.1} ${y+6.6}H${m+4.9}Q${m+5.8} ${y+6.2} ${m+5.3} ${y+2.2}Z" fill="${hc}"/>`;
+  if(suit)s+=R(m+1.2,y+8,1.3,3,"#1a1a1a",.6)+R(m+3.5,y+8,1.3,3,"#1a1a1a",.6);
+  else s+=R(m+1.6,y+8.6,1,2.6,sk,.5)+R(m+3.4,y+8.6,1,2.6,sk,.5);
+  s+=R(m+.4,y+10.4,2.4,1,"#1a1a1a",.5)+R(m+3.4,y+10.4,2.4,1,"#1a1a1a",.5);
+  const armC=suit?"#333c57":sk;
+  s+=R(m-1.1,y+4.7+arm,1.3,3.3,armC,.65)+R(m+5.8,y+4.7+arm,1.3,3.3,armC,.65)+R(m+6.6,y+6.4+arm,3.4,2.4,"#7a4a2a",.5)+R(m+7.7,y+6+arm,1.2,.6,"#5a3825",.3);
+  if(suit)s+=R(m,y+4.2,6,4.6,"#333c57",1.6)+`<path d="M${m+2} ${y+4.2}l1 1.6 1-1.6z" fill="#f4f4f4"/>`+R(m+2.6,y+5.2,.8,2.6,ME.tie,.3);
+  else s+=`<path d="M${m+1} ${y+4.2}H${m+5}Q${m+5.4} ${y+6} ${m+6.6} ${y+9.4}Q${m+3} ${y+10.2} ${m-.6} ${y+9.4}Q${m+.6} ${y+6} ${m+1} ${y+4.2}Z" fill="${ME.dress}"/>`+R(m+1.2,y+6.4,3.6,.5,"#0004",.25);
+  s+=`<circle cx="${m+3}" cy="${y+2.2}" r="2.1" fill="${sk}"/>`;
+  s+=ME.g==="f"?`<path d="M${m+.8} ${y+2.6}a2.2 2.2 0 0 1 4.4 0q-.7-1.5-2.2-1.3q-1.5-.2-2.2 1.3z" fill="${hc}"/>`:`<path d="M${m+.85} ${y+2.5}C${m+.55} ${y+1} ${m+1.3} ${y+.15} ${m+1.95} ${y+.35}Q${m+2.4} ${y-.3} ${m+3} ${y+.1}Q${m+3.6} ${y-.45} ${m+4.15} ${y+.2}Q${m+5.05} ${y+.25} ${m+5.2} ${y+1.2}Q${m+5.45} ${y+1.8} ${m+5.15} ${y+2.45}Q${m+4.75} ${y+1.6} ${m+4.05} ${y+1.55}Q${m+3.6} ${y+1.95} ${m+3.05} ${y+1.5}Q${m+2.45} ${y+1.95} ${m+1.9} ${y+1.45}Q${m+1.25} ${y+1.75} ${m+.85} ${y+2.5}Z" fill="${hc}"/><path d="M${m+1.7} ${y+.75}q.45.3.35.8M${m+2.9} ${y+.45}q.4.35.3.85M${m+4.05} ${y+.6}q.4.3.35.8" fill="none" stroke="#0005" stroke-width=".18" stroke-linecap="round"/><path d="M${m+2.3} ${y+.45}q.35-.15.7-.05" fill="none" stroke="#fff4" stroke-width=".16" stroke-linecap="round"/>`;
+  s+=`<circle cx="${m+2.3}" cy="${y+2.4}" r=".28" fill="#1a1c2c"/><circle cx="${m+3.7}" cy="${y+2.4}" r=".28" fill="#1a1c2c"/><path d="M${m+2.3} ${y+3.2}q.7.5 1.4 0" fill="none" stroke="#7a3b2e" stroke-width=".25" stroke-linecap="round"/>`;
+  return s;
+}
+function drawMe(){const c=$("mePrev");pix(`<svg viewBox="0 0 14 13.5" width="${c.width}" height="${c.height}">${manSvg(4,1.2,-1)}</svg>`,c);
+  const btn=(v,cur,lab,sw)=>`<button class="${sw?"sw":""}" data-v="${v}" aria-pressed="${v===cur}" ${sw?`style="background:${sw}" aria-label="${lab}" title="${lab}"`:""}>${sw?"":lab}</button>`;
+  $("cG").innerHTML=btn("m",ME.g,"Man")+btn("f",ME.g,"Woman");
+  $("cS").innerHTML=SKS.map((c,i)=>btn(String(i),String(ME.skin),"Skin tone "+(i+1),c)).join("");
+  $("cH").innerHTML=Object.entries(HCS).map(([k,c])=>btn(k,ME.hair,{k:"Black",d:"Dark brown",b:"Brown",n:"Blonde",r:"Red",g:"Grey",w:"White"}[k],c)).join("");
+  $("cO").innerHTML=btn("suit",ME.outfit,"Suit")+btn("dress",ME.outfit,"Dress");
+  const key=ME.outfit==="dress"?"dress":"tie";$("cCL").textContent=key==="dress"?"Dress color":"Tie color";
+  $("cC").innerHTML=OC.map(c=>btn(c,ME[key],{"#c1121f":"Red","#ffd166":"Gold","#3a86ff":"Blue","#38b000":"Green","#7b2cbf":"Purple","#ff6fae":"Pink","#1a1a1a":"Black"}[c],c)).join("")}
+function setMe(k,v){ME={...ME,[k]:v};if(k==="g")ME.outfit=v==="f"?"dress":"suit";try{localStorage.setItem("rop-me",JSON.stringify(ME))}catch(e){}drawMe();if(S)drawStack(shown,false);drawStartPile()}
+function drawStack(score,bump,grow=0){
+  const first=pileSvg(score,null,bump,grow);
+  manY=manY==null?first.target:manY+(first.target-manY)*.18;
+  pix(pileSvg(score,manY,bump,grow).svg,$("stackSvg"));
+  const cash=Math.round(score)*1e6;$("cash").textContent=cash?"$"+(cash>=1e9?(cash/1e9).toFixed(1)+"B":Math.round(cash/1e6)+"M"):"$0";
+  const n=Math.min(correct(),MAXT),title=TITLES[n];
+  if(title!==lastTitle){$("stackL").textContent=title;if(lastTitle)again($("stackL"),"promo");lastTitle=title;
+    $("ladder").innerHTML=TITLES.slice(1).map((t,i)=>`<i class="${i<n?"on":""}" title="${t}"></i>`).join("");
+    $("nextT").textContent=n<MAXT?"Next: "+TITLES[n+1]:"Top of the ladder!"}
+  return Math.abs(first.target-manY);
+}
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let shown=0,anim;
+// chiptune sound effects, made in the browser
+let ac,muted=store.get("rop-mute")===true;
+function au(){if(muted)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume()}catch(e){return null}return ac}
+function tone(f,at,d,type="square",vol=.07,f2){const a=au();if(!a)return;const t=a.currentTime+at,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02)}
+const SFX={
+  right(big){[523,659,784,1047].forEach((f,i)=>tone(f,i*.07,.13));if(big)[1319,1568,2093].forEach((f,i)=>tone(f,.3+i*.06,.14,"square",.05))},
+  wrong(){tone(233,0,.18,"sawtooth",.07,200);tone(175,.17,.42,"sawtooth",.07,82)},
+  timeup(){[880,880].forEach((f,i)=>tone(f,i*.16,.09,"square",.05));tone(175,.34,.42,"sawtooth",.07,82)},
+  coin(i){const k=1+Math.min(i,24)*.035;tone(988*k,0,.05,"square",.045);tone(1319*k,.05,.11,"square",.045)},
+  land(){tone(140,0,.08,"triangle",.12,70)},
+  blip(){tone(660,0,.05,"square",.035)}
+};
+function setSnd(){$("snd").setAttribute("aria-pressed",!muted);$("snd").textContent=muted?"♪ Off":"♪ On"}
+function growTo(target){
+  cancelAnimationFrame(anim);const from=shown,t0=performance.now(),dur=calm?1:Math.min(400+(target-from)*12,1600);
+  let lastBill=Math.floor(from/PER+1e-6),n=0,landed=0;
+  const step=now=>{const k=Math.min((now-t0)/dur,1),e=1-(1-k)**3;shown=from+(target-from)*e;
+    const nb=Math.floor(shown/PER+1e-6);if(nb>lastBill){lastBill=nb;SFX.coin(n++)}
+    if(k<1)drawStack(shown,true,k);$("score").textContent=Math.round(shown);
+    if(k<1)anim=requestAnimationFrame(step);else{if(n&&!landed)SFX.land();landed=1;shown=target;if(drawStack(target,false)>.05)anim=requestAnimationFrame(step)}};
+  anim=requestAnimationFrame(step);
+}
+function coins(fromEl,n){
+  if(calm)return;
+  const f=fromEl.getBoundingClientRect(),t=$("stackSvg").getBoundingClientRect();
+  for(let i=0;i<n;i++){const c=document.createElement("i");c.className="coin";document.body.appendChild(c);
+    const x0=f.left+f.width/2,y0=f.top+f.height*.4,dx=(Math.random()-.5)*160,dy=-60-Math.random()*90,x1=t.left+t.width/2,y1=t.top+t.height*.75;
+    c.animate([{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${x0+dx}px,${y0+dy}px)`,offset:.35},{transform:`translate(${x1}px,${y1}px)`}],{duration:750+i*45,easing:"cubic-bezier(.5,0,.6,1)"}).onfinish=()=>c.remove();
+    c.style.left=c.style.top="0"}
+}
+function flash(col){const f=$("flash");f.style.background=col;f.classList.remove("go");void f.offsetWidth;f.classList.add("go")}
+function again(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
+
+for(const [id,k] of [["cG","g"],["cS","skin"],["cH","hair"],["cO","outfit"],["cC","col"]])$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;SFX.blip();const v=b.dataset.v;setMe(k==="col"?(ME.outfit==="dress"?"dress":"tie"):k,k==="skin"?+v:v)});
+drawMe();
+$("tierList").innerHTML=TIERS.map((t,i)=>`<div><b style="color:${TC[i]}">${t[1]}</b><span style="width:${t[2]}%;background:${TC[i]}"></span>${t[2]}</div>`).join("")+'<div style="grid-template-columns:1fr">"Obvious" is 3x or more apart; "Generational" is within 6%.</div>';
+$("timer").innerHTML="<i></i>".repeat(10);
+
+let S,timer,locked=false;
+function newGame(mode,keep){
+  const r=mode==="daily"?rng("rop15-"+today):Math.random;
+  // celebrities get tried a bit earlier so they show up often
+  const shuf=a=>a.map(x=>[x,r()*(P[x].t==="biz"?1:.7)]).sort((p,q)=>p[1]-q[1]).map(p=>p[0]);
+  let seq;
+  if(mode==="daily"){
+    // build a chain whose gaps follow PLAN, easiest to hardest
+    const fits=(x,y,t)=>{const q=Math.max(P[x].w,P[y].w)/Math.min(P[x].w,P[y].w);return q>1&&q>=TIERS[t][0]&&(t===0||q<TIERS[t-1][0])};
+    let tries=0;const go=ch=>{if(ch.length>ROUNDS)return ch;if(++tries>20000)return null;const last=ch[ch.length-1];
+      for(const y of shuf(P.map(p=>p.i)))if(!ch.includes(y)&&fits(last,y,PLAN[ch.length-1])){const res=go([...ch,y]);if(res)return res}return null};
+    for(const s0 of shuf(P.map(p=>p.i))){tries=0;seq=go([s0]);if(seq)break}
+  }else{const order=shuf(P.map(p=>p.i));seq=[order[0]];for(const i of order.slice(1)){if(P[i].w!==P[seq[seq.length-1]].w)seq.push(i)}}
+  S=keep||{mode,seq,round:0,score:0,marks:[],left:10};
+  $("modeTag").textContent=mode==="daily"?"Daily · "+today:"Endless mode";$("diffL").textContent=mode==="daily"?"Difficulty":"Difficulty of your recent rounds";
+  render();
+}
+function card(p,shown,id){
+  return `<div class="pf"><span class="fslot"></span>${badge(p)}</div><h2>${esc(p.n)}</h2>${chip(p)}<div class="co">${esc(p.c)}</div><div class="worth ${shown?"":"hid"}" id="${id}W">${shown?money(p.w):"$???"}</div><button class="pick" data-s="${id}">Richer!</button>`;
+}
+function render(){
+  const a=P[S.seq[S.round]],b=P[S.seq[S.round+1]];
+  $("cA").className=$("cB").className="card frame";
+  $("cA").innerHTML=card(a,true,"A");$("cB").innerHTML=card(b,false,"B");$("cA").querySelector(".fslot").replaceWith(faceCv(a));$("cB").querySelector(".fslot").replaceWith(faceCv(b));
+  $("round").textContent=S.mode==="daily"?`${S.round+1}/${ROUNDS}`:S.round+1;drawDiff();
+  $("score").textContent=S.score;
+  const best=store.get(S.mode==="daily"?"rop-best-"+today:"rop-best-endless")||0;
+  $("bestL").textContent=S.mode==="daily"?"Best today":"Best endless";$("best").textContent=best;
+  cancelAnimationFrame(anim);shown=S.score;if(S.round===0){manY=null;lastTitle=""}drawStack(S.score,false);
+  $("verdict").textContent="Pick the person you think is worth more.";
+  locked=false;startTimer();
+}
+function drawDiff(){if(S.mode!=="daily"){const past=S.marks.slice(-14),off=S.marks.length-past.length;
+  $("diff").innerHTML=Array.from({length:15},(_,i)=>{if(i<past.length){const t=EMO.indexOf(past[i]);return `<i class="${t<0?"miss":"done"}" style="background:${t<0?"#3a2326":TC[t]}" title="Round ${off+i+1}: ${t<0?"missed":TIERS[t][1]}"></i>`}
+    if(i===past.length&&!S.done)return `<i class="now" style="background:#8a817c" title="This round: difficulty hidden">?</i>`;return `<i style="background:#ffffff12"></i>`}).join("");return}$("diff").innerHTML=PLAN.map((t,i)=>{const m=S.marks[i],cls=i<S.marks.length?(m==="❌"?"miss":"done"):i===S.round?"now":"";return `<i class="${cls}" style="background:${TC[t]}" title="Round ${i+1}: ${TIERS[t][1]}">${i===S.round?i+1:""}</i>`}).join("")}
+function startTimer(){clearInterval(timer);if(!(S.left>0&&S.left<=10))S.left=10;tick();timer=setInterval(()=>{S.left--;tick();if(S.left<=0){clearInterval(timer);answer(null)}},1000)}
+function tick(){[...$("timer").children].forEach((c,i)=>c.classList.toggle("off",i>=S.left));$("timer").classList.toggle("low",S.left<=3)}
+function answer(side){
+  if(locked)return;locked=true;clearInterval(timer);
+  const a=P[S.seq[S.round]],b=P[S.seq[S.round+1]],rich=a.w>b.w?"A":"B";
+  const ok=side===rich,t=tierOf(a.w,b.w);
+  $("BW").textContent=money(b.w);$("BW").className="worth";
+  document.querySelectorAll(".pick").forEach(x=>x.disabled=true);
+  $("c"+rich).classList.add("win");if(side&&!ok)$("c"+side).classList.add("lose");if(side===null){$("cA").classList.add("out");$("cB").classList.add("out")}
+  const pts=ok?t[2]:0;S.score+=pts;S.marks.push(ok?EMO[TIERS.indexOf(t)]:"❌");
+  if(ok){const w=$("c"+side);w.classList.add("yes");SFX.right(pts>=80);flash("#f2c14e");coins(w,Math.min(4+pts/8,16));
+    const p=document.createElement("div");p.className="plus";p.textContent="+$"+pts+"M";w.appendChild(p);
+    setTimeout(()=>growTo(S.score),calm?0:650)}
+  else{side===null?SFX.timeup():SFX.wrong();flash("#e63946");if(side)again($("c"+side),"shake");else{again($("cA"),"shake");again($("cB"),"shake")}again(document.querySelector(".tower"),"shake")}
+  drawDiff();$("verdict").innerHTML=(side===null?"TIME'S UP! ":ok?"CORRECT! ":"WRONG! ")+`<span class="tier" style="background:${TC[TIERS.indexOf(t)]}">${esc(t[1])}</span> ${ok?"+$"+pts+"M to your stack":esc((rich==="A"?a:b).n)+" is richer by "+money(Math.abs(a.w-b.w))}`;
+  S.round++;S.left=10;
+  S.done=S.mode==="daily"?S.round>=ROUNDS:(!ok||S.round+1>=S.seq.length);
+  setTimeout(()=>showBreak(a,b,side,ok,t,pts),ok?2000:1300);
+}
+function showBreak(a,b,side,ok,t,pts){
+  const hi=Math.max(a.w,b.w),r=hi/Math.min(a.w,b.w),win=a.w>b.w?a:b,lose=win===a?b:a;
+  $("bT").textContent=side===null?"TIME'S UP!":ok?"CORRECT!":"WRONG!";$("bT").style.color=ok?"var(--lime)":"var(--red)";
+  $("bTier").textContent=t[1];$("bTier").style.background=TC[TIERS.indexOf(t)];
+  $("bRows").innerHTML=[win,lose].map(p=>`<div class="brow"><div class="pf"><span class="fslot"></span>${badge(p)}</div><div><b>${esc(p.n)}</b>${chip(p)}<small>${esc(p.c)}</small><div class="bar"><i style="width:${Math.max(p.w/hi*100,3)}%"></i></div></div><div class="bw">${money(p.w)}</div></div>`).join("");
+  $("bRows").querySelectorAll(".fslot").forEach((el,i)=>el.replaceWith(faceCv([win,lose][i])));
+  $("bFact").textContent=`${win.n} is ${r>=10?Math.round(r):r.toFixed(r<1.1?2:1)}x richer, a gap of ${money(hi-Math.min(a.w,b.w))}.`;
+  $("bPts").textContent=ok?`+$${pts}M added to your stack`:"No cash this round";
+  $("bProg").textContent=S.mode==="daily"?`Round ${S.round} of ${ROUNDS} · ${S.score} pts`:`Streak ${S.marks.filter(m=>m!=="❌").length} · ${S.score} pts`;
+  $("next").textContent=S.done?"See results ▶":"Next round ▶";
+  $("brk").classList.add("on");S.brk=1;$("next").focus();
+}
+function next(){SFX.blip();$("brk").classList.remove("on");S.brk=0;S.done?finish():render()}
+// daily rankings: each player saves their first daily score; everyone's scores are read back
+const MAXS=PLAN.reduce((a,t)=>a+TIERS[t][2],0);
+async function ranking(){
+  const box=$("rank"),mine={score:S.score,correct:correct(),marks:S.marks.join("")};
+  box.innerHTML='<div class="sub">Checking how everyone did today…</div>';
+  const fail=msg=>{box.innerHTML=`<div class="sub">${esc(msg)}</div>`};
+  const timeout=new Promise(r=>setTimeout(()=>r("t"),10000));
+  try{
+    const work=(async()=>{
+      await fetch(SB+"/rest/v1/daily_scores",{method:"POST",headers:{...sbHead,Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({day:today,player_id:playerId,score:mine.score,correct:mine.correct,marks:mine.marks})});
+      const r=await fetch(SB+"/rest/v1/daily_scores?select=player_id,score&day=eq."+encodeURIComponent(today)+"&limit=100000",{headers:sbHead});
+      if(!r.ok)return "off";
+      const rows=await r.json(),own=rows.find(x=>x.player_id===playerId);
+      const list=rows.map(x=>Number(x.score)).filter(v=>Number.isFinite(v)).map(v=>Math.max(0,Math.min(MAXS,v)));
+      return {first:!own||own.score===mine.score,me:own?Number(own.score):mine.score,list};
+    })();
+    const res=await Promise.race([work,timeout]);
+    if(res==="t")return fail("Rankings are taking too long to load. Try again later.");
+    if(res==="off")return fail("Couldn't load today's rankings.");
+    const {first,me,list}=res,N=list.length,below=list.filter(v=>v<me).length,above=list.filter(v=>v>me).length;
+    const pct=N>1?Math.round(below/(N-1)*100):100;
+    const B=13,step=Math.ceil((MAXS+1)/B),h=Array(B).fill(0);list.forEach(v=>h[Math.min(B-1,Math.floor(v/step))]++);const top=Math.max(...h),mb=Math.min(B-1,Math.floor(me/step));
+    box.innerHTML=`<div class="big">${N>1?`Better than ${pct}% of players`:"You're the first player today!"}</div>
+      <div class="sub">Rank #${above+1} of ${N} today${first?"":" · ranked on your first run today ("+me+" pts)"}</div>
+      <div class="hist" aria-label="Today's scores">${h.map((c,i)=>`<i class="${i===mb?"me":""}" style="height:${c?Math.max(c/top*100,8):0}%" title="${i*step}–${(i+1)*step-1} pts: ${c} player${c===1?"":"s"}"></i>`).join("")}</div>
+      <div class="hx"><span>0 pts</span><span>Everyone today · you in gold</span><span>${MAXS} pts</span></div>`;
+  }catch(e){fail("Couldn't load today's rankings.")}
+}
+function finish(){
+  const k=S.mode==="daily"?"rop-best-"+today:"rop-best-endless";
+  if(S.score>(store.get(k)||0))store.set(k,S.score);
+  const n=Math.min(correct(),MAXT);$("oT").textContent=n?TITLES[n]+"!":"STILL BROKE";
+  const fp=pileSvg(S.score,null,n>0,0);pix(fp.svg,$("finalPile"));
+  $("oS").innerHTML=`<b style="font:800 28px var(--num);color:var(--lime)">${S.score} PTS</b><br>Cash stack: ${esc($("cash").textContent)}${S.mode==="endless"?` · ${S.marks.filter(m=>m!=="❌").length} in a row`:""}`;
+  $("oG").innerHTML=S.marks.map((m,i)=>{const t=EMO.indexOf(m);return t<0?`<div class="sq x" title="Round ${i+1}: wrong">✖</div>`:`<div class="sq" style="background:${TC[t]}" title="Round ${i+1}: ${TIERS[t][1]}">${i+1}</div>`}).join("");
+  $("oL").innerHTML=TIERS.map((t,i)=>{const c=S.marks.filter(m=>m===EMO[i]).length;return c?`<span><i style="background:${TC[i]}"></i>${t[1]} ×${c}</span>`:""}).join("")+(S.marks.includes("❌")?`<span><i style="background:#3a2326"></i>Missed ×${S.marks.filter(m=>m==="❌").length}</span>`:"");$("copied").textContent="";
+  $("again").textContent=S.mode==="daily"?"Play Endless ▶":"Endless again ▶";
+  $("rank").style.display=S.mode==="daily"?"":"none";if(S.mode==="daily")ranking();
+  $("over").classList.add("on");$("again").focus();S.over=true;
+}
+document.addEventListener("click",e=>{const p=e.target.closest(".pick");if(p)answer(p.dataset.s)});
+document.addEventListener("keydown",e=>{if($("helpDlg").classList.contains("on")){if(e.key==="Escape"||e.key==="Enter"){e.preventDefault();$("helpX").click()}return}if($("over").classList.contains("on")||$("pay").classList.contains("on"))return;if($("brk").classList.contains("on")){if(e.key==="Enter"||e.key===" "){e.preventDefault();next()}return}if(document.body.classList.contains("pre")||!S)return;if(e.key==="ArrowLeft"||e.key==="1")answer("A");if(e.key==="ArrowRight"||e.key==="2")answer("B")});
+function drawStartPile(){const c=$("startPile");if(c)pix(pileSvg(140,null,true,0).svg,c)}
+function showStart(){document.body.classList.add("pre");clearInterval(timer);$("brk").classList.remove("on");$("over").classList.remove("on");$("modeTag").textContent="Daily · "+today;
+  $("startDate").textContent=today;const best=store.get("rop-best-"+today);$("playedNote").textContent=best!=null?"You've played today ("+best+" pts). Replays are practice; rankings use your first run.":"";
+  drawStartPile();scrollTo({top:0})}
+function setMode(m){document.body.classList.remove("pre");$("brk").classList.remove("on");$("over").classList.remove("on");newGame(m);scrollTo({top:0,behavior:calm?"auto":"smooth"})}
+setSnd();$("snd").onclick=()=>{muted=!muted;store.set("rop-mute",muted);setSnd();SFX.blip()};
+$("help").onclick=()=>{SFX.blip();clearInterval(timer);$("helpDlg").classList.add("on");$("helpX").focus()};$("helpX").onclick=()=>{$("helpDlg").classList.remove("on");$("help").focus();if(S&&!document.body.classList.contains("pre")&&!locked&&!$("brk").classList.contains("on")&&!$("over").classList.contains("on"))startTimer()};
+$("goEndless").onclick=()=>playEndless();$("back").onclick=()=>showStart();$("playDaily").onclick=()=>{SFX.blip();setMode("daily")};
+$("again").onclick=()=>playEndless();
+function playEndless(){if(endless)return setMode("endless");SFX.blip();$("over").classList.remove("on");$("payMsg").textContent="";$("pay").classList.add("on");$("payGo").focus()}
+$("payX").onclick=()=>{$("pay").classList.remove("on")};
+$("payGo").onclick=async()=>{const b=$("payGo"),m=$("payMsg");b.disabled=true;m.textContent="Opening secure checkout…";
+  try{const r=await fn("checkout",{player_id:playerId,return_url:location.origin+location.pathname});
+    if(r.ok&&r.d.url){location.href=r.d.url;return}
+    m.textContent=r.status===503?"Payments are coming soon. Check back shortly!":"Checkout didn't open. Please try again."}
+  catch(e){m.textContent="Checkout didn't open. Please try again."}b.disabled=false};
+(async()=>{const q=new URLSearchParams(location.search),sid=q.get("paid");
+  if(q.has("paid")||q.has("canceled"))history.replaceState(null,"",location.pathname);
+  try{const r=await fn("endless-status",{player_id:playerId,session_id:sid||undefined});
+    if(r.ok){endless=!!r.d.unlocked;store.set("nw-endless",endless);
+      if(sid&&endless){$("payMsg").textContent="";setMode("endless")}
+      else if(sid){playEndless();$("payMsg").textContent="We couldn't confirm that payment yet. Refresh in a minute."}}}
+  catch(e){}})();$("next").onclick=next;
+$("copy").onclick=async()=>{const txt=`Net Worthy ${S.mode==="daily"?today:"Endless"}\n${S.marks.join("")}\n${S.score} pts · ${$("cash").textContent} stack`;try{await navigator.clipboard.writeText(txt);$("copied").textContent="Copied!"}catch(e){$("copied").textContent=txt}};
+window.claude?.hot?.snapshot(()=>S);
+const start=d=>{if(d&&d.seq&&!d.over&&!d.done&&(d.mode!=="daily"||d.seq.length===ROUNDS+1)){document.body.classList.remove("pre");newGame(d.mode,d)}else showStart()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
